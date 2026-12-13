@@ -74,7 +74,7 @@ var GFTON='BD8/BnCTwIOEvZzF/rr/84lsyFdORks+Unj/67fu0an/2v86DztsOQA1QqH//9RiB2yn2
   var blau=d.body.classList.contains('blau');
   var werke=kino?$$('.gewerk').map(function(e){return {e:e,i:$$('.g-bild>*',e),l:$$('.g-liste li',e),n:0}}):[];
   var buehne=$('.buehne'),finale=$('.finale'),filme=[],fin=null,off=$$('[data-oeffnen]'),flaechen=$$('[data-ton]').filter(function(e){return !e.closest('.buehne')});
-  if(kino&&buehne)filme=$$('.film',buehne).map(function(e){return {e:e,b:$('.bild',e),v:$('video',e),t:$('.titel',e),s:$$('.titel span',e),x:$('.film-t',e),ton:e.getAttribute('data-ton'),last:-1}});
+  if(kino&&buehne)filme=$$('.film',buehne).map(function(e){return {e:e,b:$('.bild',e),v:$('video',e),m:$$('.bild img,.bild video',e),t:$('.titel',e),s:$$('.titel span',e),x:$('.film-t',e),ton:e.getAttribute('data-ton'),last:-1}});
   if(kino&&finale)fin={p:$('.partner',finale),i:[].slice.call($('.partner',finale).children),s:$$('.k-titel span',finale),last:-1};
 
   // ---------- Maße: nur neu, wenn sich die Breite ändert (Adressleiste auf dem Handy ändert nur die Höhe) ----------
@@ -85,8 +85,9 @@ var GFTON='BD8/BnCTwIOEvZzF/rr/84lsyFdORks+Unj/67fu0an/2v86DztsOQA1QqH//9RiB2yn2
     var sy=scrollY;
     if(buehne){m.b0=buehne.getBoundingClientRect().top+sy;m.b1=m.b0+buehne.offsetHeight}
     if(finale){m.f0=finale.getBoundingClientRect().top+sy;m.f1=m.f0+finale.offsetHeight}
+    fest=kino&&!!filme.length&&d.body.classList.contains('breit')&&handy.matches;h.classList.toggle('fest',fest);
     filme.forEach(function(f){
-      var tr=f.t.style.transform;f.t.style.transform='none';
+      var tr=f.t.style.transform;f.s.forEach(function(s){s.style.transform=''});f.t.style.transform='none';
       var a=f.t.getBoundingClientRect(),b=f.e.getBoundingClientRect();
       f.H=a.height;f.B=a.bottom-b.top;f.L=a.left-b.left;
       var br=function(k){breite(f.s,k);var l=1e9,r=0;f.s.forEach(function(s){var q=s.firstChild,g=d.createRange();g.selectNode(q);g=g.getBoundingClientRect();l=Math.min(l,g.left);r=Math.max(r,g.right)});return r-l};
@@ -99,7 +100,27 @@ var GFTON='BD8/BnCTwIOEvZzF/rr/84lsyFdORks+Unj/67fu0an/2v86DztsOQA1QqH//9RiB2yn2
     flaechen.forEach(function(e){var r=e.getBoundingClientRect();e._y=r.top+sy;e._e=r.bottom+sy});
   }
 
+  // Handy mit 16:9: Die Leinwand steht fest. Der neue Film schiebt sich von unten in denselben Rahmen, der alte weicht nach
+  // oben aus, und die Titel rollen im selben Takt weiter.
+  var fest=false;
+  function rollen(f,t,nx){
+    var key='r'+t+'|'+nx; if(f.last===key)return; f.last=key;
+    var zu=t<=0||nx>=1; f.e.style.visibility=zu?'hidden':'visible'; if(zu){if(f.x)f.x.style.opacity=1;return}
+    if(!f.b){ // weiße Seite: kommt als ganzes Blatt von unten
+      f.e.style.transform=t<1?'translate3d(0,'+((1-t)*100).toFixed(2)+'%,0)':'none';f.t.style.transform='none';breite(f.s,1);return;
+    }
+    var letzter=f===filme[filme.length-2],k=soft(seg(t,0,.9)),a=letzter?0:soft(seg(nx,0,.9)),c=k<1?'inset('+((1-k)*100).toFixed(2)+'% 0 0 0)':'none';
+    f.b.style.opacity=1;f.b.style.transform='none';f.b.style.webkitClipPath=c;f.b.style.clipPath=c;
+    var y=(1-k)*26-a*16,z=1+(1-k)*.08,tr='translate3d(0,'+y.toFixed(2)+'%,0) scale('+z.toFixed(4)+')';
+    f.m.forEach(function(e){e.style.transform=tr;e.style.filter=a?'brightness('+(1-.55*a).toFixed(3)+')':'none'});
+    var w=f.H*1.16,ty=(1-soft(seg(t,.06,.94)))*w-(letzter?0:soft(seg(nx,.06,.94)))*w;
+    f.t.style.transform='none';breite(f.s,1);
+    f.s.forEach(function(s){s.style.transform='translate3d(0,'+ty.toFixed(1)+'px,0)'});
+    if(f.x){f.x.style.opacity=(seg(t,.66,1)*(letzter?1:1-seg(nx,0,.34))).toFixed(3);f.x.style.transform='translate3d(0,'+((1-soft(seg(t,.6,1)))*14).toFixed(1)+'px,0)'}
+  }
+
   function zeichne(f,t,naechster){
+    if(fest)return rollen(f,t,naechster);
     var key=t+'|'+naechster; if(f.last===key)return; f.last=key;
     var zu=t<=0||naechster>=1; f.e.style.visibility=zu?'hidden':'visible'; if(zu){if(f.x)f.x.style.opacity=1;return}
     oeffne(f.e,t);
@@ -254,6 +275,19 @@ var GFTON='BD8/BnCTwIOEvZzF/rr/84lsyFdORks+Unj/67fu0an/2v86DztsOQA1QqH//9RiB2yn2
   if(filme.length&&!h.classList.contains('ni')&&scrollY<10&&!location.hash){intro=0;d.fonts&&d.fonts.ready?Promise.race([d.fonts.ready,new Promise(function(r){setTimeout(r,700)})]).then(function(){messen();introAb=performance.now()+120;los()}):introAb=performance.now()}
   cur=scrollY; bild(performance.now());
   addEventListener('scroll',los,{passive:true});
+  // Bleibt der Finger mitten in einem Wechsel stehen, läuft der Wechsel weich zu Ende
+  var finger=false,ruhe=0;
+  var setzen=function(){
+    if(!fest||finger||h.classList.contains('menue-on'))return;
+    var u=(scrollY-m.b0)/VH-VOR,n=filme.length-1; if(u<=0||scrollY>=m.b0+VH*(VOR+n*(T+HALT)))return;
+    var i=Math.floor(u/(T+HALT)),r=(u-i*(T+HALT))/T; if(r<=.02||r>=.98||i>=n)return;
+    var ziel=m.b0+VH*(VOR+i*(T+HALT)+(r<(lastRichtung>0?.28:.72)?-HALT*.5:T+HALT*.4)); if(i===0&&ziel<m.b0+VH*VOR)ziel=m.b0;
+    scrollTo({top:ziel,behavior:'smooth'});
+  };
+  var lastRichtung=1,vorher=scrollY;
+  addEventListener('scroll',function(){if(!fest)return;if(scrollY!==vorher){lastRichtung=scrollY>vorher?1:-1;vorher=scrollY}clearTimeout(ruhe);ruhe=setTimeout(setzen,170)},{passive:true});
+  addEventListener('touchstart',function(){finger=true;clearTimeout(ruhe)},{passive:true});
+  ['touchend','touchcancel'].forEach(function(n){addEventListener(n,function(e){if(e.touches&&e.touches.length)return;finger=false;clearTimeout(ruhe);ruhe=setTimeout(setzen,170)},{passive:true})});
   var bw=innerWidth,bh=innerHeight,neu=function(){messen();los()};
   addEventListener('resize',function(){if(innerWidth!==bw||(!touch&&innerHeight!==bh)){bw=innerWidth;bh=innerHeight;neu()}});
   addEventListener('load',neu); if(d.fonts&&d.fonts.ready)d.fonts.ready.then(neu);
