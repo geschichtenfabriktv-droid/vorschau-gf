@@ -68,8 +68,9 @@
     spans.forEach(function(s){var z=+s.getAttribute(hoch?'data-m':'data-s'),v=mix(75,z,k).toFixed(1)+'%';if(s._v!==v){s._v=v;s.style.fontStretch=v}});
   }
 
+  var werke=kino?$$('.gewerk').map(function(e){return {e:e,i:$$('.g-bild img',e),l:$$('.g-liste li',e),n:0}}):[];
   var buehne=$('.buehne'),finale=$('.finale'),filme=[],fin=null,off=$$('[data-oeffnen]'),flaechen=$$('[data-ton]').filter(function(e){return !e.closest('.buehne')});
-  if(kino&&buehne)filme=$$('.film',buehne).map(function(e){return {e:e,b:$('.bild',e),v:$('video',e),t:$('.titel',e),s:$$('.titel span',e),x:$('.film-t',e),ton:e.getAttribute('data-ton'),last:-1}});
+  if(kino&&buehne)filme=$$('.film',buehne).map(function(e){return {e:e,b:$('.bild',e),v:$('video',e),t:$('.titel',e),s:$$('.titel span',e),x:$('.film-t',e),ton:d.body.classList.contains('blau')?'dunkel':e.getAttribute('data-ton'),last:-1}});
   if(kino&&finale)fin={p:$('.partner',finale),i:[].slice.call($('.partner',finale).children),s:$$('.k-titel span',finale),last:-1};
 
   // ---------- Maße: nur neu, wenn sich die Breite ändert (Adressleiste auf dem Handy ändert nur die Höhe) ----------
@@ -89,6 +90,7 @@
       f.r=parseFloat(f.t.style.getPropertyValue(hoch?'--rm':'--r'))||1;
     });
     if(fin)fin.last=-1;
+    werke.forEach(function(g){g.y=g.e.getBoundingClientRect().top+sy;g.h=g.e.offsetHeight});
     off.forEach(function(e){var r=e.getBoundingClientRect();e._y=r.top+sy;e._h=r.height});
     flaechen.forEach(function(e){var r=e.getBoundingClientRect();e._y=r.top+sy;e._e=r.bottom+sy});
   }
@@ -149,7 +151,7 @@
       var u=(cur-m.b0)/VH,tt=filme.map(function(f,i){return i?clamp((u-VOR-(i-1)*(T+HALT))/T):intro});
       filme.forEach(function(f,i){zeichne(f,tt[i],i+1<tt.length?tt[i+1]:0)});
       for(var i=filme.length-1;i>=0;i--)if(tt[i]>.97||i===0){t=filme[i].ton;break}
-      if(y>m.b1-VH+4){t='hell';fl=true}
+      if(y>m.b1-VH+4){t=blau?'dunkel':'hell';fl=!blau}
       filmLauf(tt);
     }else if(filme.length)filme.forEach(function(f){if(f.v&&!f.v.paused)f.v.pause()});
     if(fin&&cur>m.f0-VH){
@@ -161,6 +163,15 @@
       }
       if(y>=m.f0-4){t=q>.04?'dunkel':'hell';fl=false}
     }
+    werke.forEach(function(g){
+      if(y<g.y-VH||y>g.y+g.h)return;
+      var q=clamp((y-g.y+VH*.12)/(g.h-innerHeight))*4,n=Math.min(3,q|0);
+      g.l.forEach(function(l,i){var v=clamp(q-i).toFixed(3);if(l._k!==v){l._k=v;l.style.setProperty('--k',v)}});
+      if(n!==g.n){
+        g.i.forEach(function(im,i){im.classList.toggle('war',i===g.n);im.classList.toggle('an',i===n)});
+        g.l.forEach(function(l,i){l.classList.toggle('an',i===n)});g.n=n;
+      }
+    });
     off.forEach(function(e){
       if(R)return;
       var k=soft(clamp((cur+innerHeight-e._y)/Math.min(innerHeight*.95,e._h+innerHeight*.35)));
@@ -174,7 +185,8 @@
     }
     tonSetzen(t,fl);
     var runter=y>lastY+2,hochz=y<lastY-2;
-    if(!fl||hochz||y<80)h.classList.remove('kopf-weg');else if(runter)h.classList.add('kopf-weg');
+    var ablauf=blau&&buehne&&y>m.b1-VH+4&&y<m.b1; // blaue Fläche rollt weg: Kopfzeile darf gehen
+    if(!(fl||ablauf)||hochz||y<80)h.classList.remove('kopf-weg');else if(runter)h.classList.add('kopf-weg');
     if(runter||hochz)lastY=y;
     if(weiter)raf=requestAnimationFrame(bild);
   }
@@ -204,11 +216,14 @@
     if(ziel){e.preventDefault();ziel.e.style.visibility='visible';$('.film-a',ziel.e).focus({preventScroll:true})}
   });
 
-  // ---------- Gewerke: Das Wort geht auf die volle Breite, sobald sein Bild steht ----------
+  // ---------- Gewerke: Zu jeder Leistung öffnet sich ihr Bild ----------
+  var blau=d.body.classList.contains('blau');
+  // ---------- Das Wort geht auf die volle Breite, sobald sein Bild steht ----------
   var gw=$$('.gewerk');
   if(gw.length&&kino&&'IntersectionObserver' in window){
     var io=new IntersectionObserver(function(en){en.forEach(function(x){if(x.isIntersecting){x.target.parentNode.classList.add('da');io.unobserve(x.target)}})},{rootMargin:'0px 0px -22% 0px'});
-    gw.forEach(function(g){io.observe($('.g-text',g))});
+    gw.forEach(function(g){io.observe($('.g-saal',g))});
+    werke.forEach(function(g){g.l.forEach(function(l,i){l.addEventListener('click',function(){scrollTo({top:g.y+(g.h-innerHeight)*(i+.5)/4-VH*.12,behavior:'smooth'})})})});
   }else gw.forEach(function(g){g.classList.add('da')});
 
   // ---------- Menü ----------
@@ -268,7 +283,7 @@
   }
 
   // Kleine Bilder der Liste und der Galerie laden, sobald sie in die Nähe kommen (auch verdeckte: Vorschau ohne Wartezeit)
-  [list,$('.gal')].forEach(function(e){
+  [list,$('.gal'),$('.leist')].forEach(function(e){
     if(!e)return;var l=function(){$$('img',e).forEach(function(i){i.loading='eager'})};
     if(!('IntersectionObserver' in window))return l();
     new IntersectionObserver(function(en,o){if(en.some(function(x){return x.isIntersecting})){o.disconnect();l()}},{rootMargin:'1200px 0px'}).observe(e);
@@ -327,4 +342,57 @@
     if(kand){nenne(kand);e.viewTransition.finished.then(weg,weg)}
   };
   addEventListener('pageshow',function(e){if(e.persisted&&!('onpagereveal' in window))weg();if(e.persisted){messen();cur=scrollY;los()}});
+})();
+
+/* ===== Einwilligung und Besuchsmessung =====
+   Ohne „Einverstanden“ wird nichts gespeichert und nichts gesendet. Empfänger ist nur der eigene Server (einblick/t.php). */
+(function(){
+  var d=document,w=window,K='gf-wahl',box=d.querySelector('.wahl'),SERVER=/(^|\.)geschichtenfabriktv\.de$/.test(location.hostname);
+  if(!box)return;
+  var lies=function(s,k){try{return s.getItem(k)}catch(e){return null}},setz=function(s,k,v){try{v===null?s.removeItem(k):s.setItem(k,v)}catch(e){}};
+  var zeig=function(fokus){box.hidden=false;requestAnimationFrame(function(){box.classList.add('da')});if(fokus)box.querySelector('button').focus()};
+  var zu=function(){box.classList.remove('da');setTimeout(function(){box.hidden=true},350)};
+  var wahl=lies(localStorage,K),laeuft=false,halt=false;
+  if(wahl){wahl=wahl.split('|');if(Date.now()-wahl[1]>31536e6/2)wahl=null;else wahl=wahl[0]} // nach sechs Monaten erneut fragen
+  if(!wahl)setTimeout(function(){zeig()},/[?&]still/.test(location.search)?0:2600);else if(wahl==='ja')messen();
+  box.addEventListener('click',function(e){
+    var b=e.target.closest('[data-wahl]');if(!b)return;var v=b.getAttribute('data-wahl');
+    setz(localStorage,K,v+'|'+Date.now());zu();
+    if(v==='ja'){halt=false;messen()}else{halt=true;setz(localStorage,'gf-besucher',null);setz(sessionStorage,'gf-besuch',null)}
+  });
+  d.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-wahl-auf]')){e.preventDefault();zeig(true)}});
+
+  function messen(){
+    if(laeuft)return;laeuft=true;
+    var neu=function(){var a=new Uint8Array(12);crypto.getRandomValues(a);return [].map.call(a,function(x){return ('0'+x.toString(16)).slice(-2)}).join('')};
+    var v=lies(localStorage,'gf-besucher');if(!v){v=neu();setz(localStorage,'gf-besucher',v)}
+    var s=(lies(sessionStorage,'gf-besuch')||'').split('|');if(!s[0]||Date.now()-s[1]>18e5)s=[neu()];
+    var merk=function(){setz(sessionStorage,'gf-besuch',s[0]+'|'+Date.now())};merk();
+    var aktiv=0,seit=d.hidden?0:performance.now(),tief=0,ab={},akt=[],seite=neu();
+    var zeit=function(){return Math.round((aktiv+(seit?performance.now()-seit:0))/1000)};
+    var senden=function(art){
+      if(halt)return;merk();
+      var p={art:art,v:v,s:s[0],seite:seite,pfad:location.pathname,titel:d.title.split(' – ')[0],zeit:zeit(),tiefe:tief,abschnitte:ab,aktionen:akt};
+      if(art==='auf'){p.von=d.referrer;p.breite=screen.width;p.hoehe=screen.height;p.sprache=navigator.language;p.zone=Intl.DateTimeFormat().resolvedOptions().timeZone;p.kampagne=(location.search.match(/[?&]utm_source=([^&]+)/)||[])[1]||''}
+      w.GFmessung=p; if(!SERVER)return; var t=JSON.stringify(p);
+      if(!(navigator.sendBeacon&&navigator.sendBeacon('/einblick/t.php',t)))fetch('/einblick/t.php',{method:'POST',body:t,keepalive:true}).catch(function(){});
+    };
+    senden('auf');
+    // Welche Bereiche waren wie lange zu sehen?
+    var teile=[].slice.call(d.querySelectorAll('.film-a,[id="leistungen"],[id="produktionen"],.haus,.finale')).map(function(e){return [e,e.id||(e.matches('.haus')?'haus':e.matches('.finale')?'kontakt':'Leinwand: '+(e.querySelector('h2')||{}).textContent)]});
+    setInterval(function(){
+      if(!seit)return;var h=d.documentElement;tief=Math.max(tief,Math.round(100*(scrollY+innerHeight)/h.scrollHeight));
+      teile.forEach(function(t){var f=t[0].closest('.film');if(f&&f.style.visibility==='hidden')return;var r=t[0].getBoundingClientRect();if(r.top<innerHeight*.5&&r.bottom>innerHeight*.5)ab[t[1]]=(ab[t[1]]||0)+1});
+    },1000);
+    setInterval(function(){if(seit)senden('lebt')},15000);
+    d.addEventListener('visibilitychange',function(){if(d.hidden){if(seit)aktiv+=performance.now()-seit;seit=0;senden('lebt')}else seit=performance.now()});
+    w.addEventListener('pagehide',function(){senden('lebt')});
+    d.addEventListener('click',function(e){
+      var a=e.target.closest&&e.target.closest('a,button');if(!a)return;var t='';
+      if(/^tel:/.test(a.getAttribute('href')||''))t='Anruf gestartet';else if(a.matches('.js-mail'))t='E-Mail geöffnet';
+      else if(a.matches('[data-yt]'))t='Video abgespielt';else if(a.matches('.play'))t='Mediathek geöffnet';
+      else if(a.matches('[data-f]'))t='Filter: '+a.getAttribute('data-t');else if(a.matches('.more-btn'))t='Alle Produktionen gezeigt';
+      if(t){akt.push([zeit(),t]);senden('lebt')}
+    },true);
+  }
 })();
