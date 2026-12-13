@@ -61,6 +61,7 @@ html:not(.js) .kopf{position:absolute;background:#000}
 .nav{display:flex;gap:clamp(22px,2.6vw,40px)}
 .nav a{text-decoration:none;font-weight:600;font-size:1.02rem;display:inline-flex;align-items:center;min-height:44px;background:linear-gradient(currentColor,currentColor) 0 calc(50% + .85em)/0 2px no-repeat;transition:background-size .35s var(--aus)}
 @media (hover:hover){.nav a:hover{background-size:100% 2px}}
+.nav a[aria-current]{background-size:100% 2px}
 .menue-auf,.menue-zu{display:none;font-weight:650;font-size:1.06rem;min-height:44px;padding:0 0 0 20px}
 .menue{position:fixed;z-index:60;inset:0;height:var(--lvh);background:#000;color:#fff;display:flex;flex-direction:column;clip-path:inset(0);animation:auf .7s var(--zu)}
 .menue[hidden]{display:none}
@@ -100,7 +101,7 @@ html:not(.js) .kopf{position:absolute;background:#000}
 html:not(.kino) .buehne .anker{height:60vh}
 
 /* Bewegte Leinwand: feststehende Bühne, Öffnung und Titel steuert client.js */
-.kino .buehne{height:calc(var(--lvh)*7.78)}
+.kino .buehne{height:calc(var(--lvh)*11.32)}
 .kino .saal{position:sticky;top:0;height:var(--lvh);overflow:hidden;background:#000;contain:strict}
 .kino .buehne .film{position:absolute;inset:0;height:auto;min-height:0;padding:0;visibility:hidden;will-change:clip-path}
 .kino .buehne .film{background:#fff}
@@ -109,6 +110,20 @@ html:not(.kino) .buehne .anker{height:60vh}
 .kino .film-in,.kino .film-t{padding-bottom:0;bottom:calc(var(--lvh) - var(--svh) + clamp(26px,3.4vw,48px))}
 .kino .film-t{bottom:0;opacity:0}
 .kino .titel{font-size:calc(var(--fw)/var(--w));contain:layout style;will-change:transform}
+
+/* Handy: Der Film steht im Format 4:5 oben, der Titel darunter auf Schwarz. Gesichter bleiben ganz, nichts verdeckt das Bild. */
+@media (max-aspect-ratio:1/1) and (max-width:600px){
+  .film:not(.blatt){--tb:274px;background:#000}
+  .film.auftakt{--tb:292px}
+  .film .bild,.kino .buehne .film .bild{inset:auto;left:0;right:0;top:var(--kopf);height:min(125vw,calc(var(--svh) - var(--kopf) - var(--tb)))}
+  .film .bild::after{background:none}
+  .kino .buehne .film:not(.blatt){background:#000}
+  /* Vergleichsfassung: Film in 16:9, Film und Titel stehen als Block in der Mitte */
+  .breit .film:not(.blatt){--tb:292px;--frei:max(0px,calc(var(--svh) - var(--kopf) - 56.25vw - var(--tb)))}
+  .breit .film.auftakt{--tb:292px}
+  .breit .film .bild,.kino .breit .buehne .film .bild{top:calc(var(--kopf) + var(--frei)*.42);height:56.25vw}
+  .kino .breit .film:not(.blatt) .film-in{bottom:calc(var(--lvh) - var(--svh) + 26px + var(--frei)*.58)}
+}
 
 /* ---------- Haus ---------- */
 .haus{padding:clamp(28px,4vw,56px) var(--pad) clamp(90px,11vw,180px);position:relative}
@@ -134,8 +149,9 @@ html:not(.kino) .buehne .anker{height:60vh}
 .gewerk{position:relative}
 .g-saal{display:grid;grid-template-columns:1fr 1fr;min-height:var(--svh);background:#000}
 .g-bild{position:relative;overflow:hidden;background:#000}
-.g-bild img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.g-bild img:not(.an){display:none}
+.g-bild canvas,.g-bild video{background:#000}
+.g-bild>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.g-bild>*:not(.an){display:none}
 .g-text{display:flex;flex-direction:column;justify-content:space-between;gap:clamp(20px,4vh,56px);padding:calc(var(--kopf) + 8px) var(--pad) clamp(28px,3vw,48px) clamp(28px,3.4vw,56px);container-type:inline-size}
 .g-text h3{font-size:calc(100cqw/5.7);line-height:.86;font-stretch:var(--s);white-space:nowrap}
 .g-kopf p{margin-top:clamp(16px,2.6vh,30px);font-size:clamp(1.1rem,1rem + .42vw,1.4rem);line-height:1.4;max-width:30em;color:#c9c9c9}
@@ -145,9 +161,9 @@ html:not(.kino) .buehne .anker{height:60vh}
 .g-liste li p{padding-top:.55em;line-height:1.42;font-size:clamp(1.04rem,.94rem + .42vw,1.4rem);max-width:33em}
 .kino .gewerk{height:calc(var(--lvh)*2.5)}
 .kino .g-saal{position:sticky;top:0;height:var(--svh);min-height:0;overflow:hidden}
-.kino .g-bild img,.kino .g-bild img:not(.an){display:block;clip-path:inset(50% 0);z-index:0}
-.kino .g-bild img.war{clip-path:inset(0);z-index:1}
-.kino .g-bild img.an{clip-path:inset(0);z-index:2;transition:clip-path .95s var(--aus)}
+.kino .g-bild>*,.kino .g-bild>*:not(.an){display:block;clip-path:inset(50% 0);z-index:0}
+.kino .g-bild>*.war{clip-path:inset(0);z-index:1}
+.kino .g-bild>*.an{clip-path:inset(0);z-index:2;transition:clip-path .95s var(--aus)}
 .kino .g-text h3{transition:font-stretch 1.1s var(--aus)}
 .kino .gewerk:not(.da) h3{font-stretch:75%}
 .kino .g-liste li{cursor:pointer}
@@ -369,7 +385,9 @@ h1.pt span{animation:weit 1.2s var(--aus) backwards}
   .k-mail{display:block;margin-top:34px}
   .k-knoepfe{flex-wrap:wrap;margin-top:22px;gap:10px}
   .k-knoepfe .knopf{width:100%;min-height:70px}
-  .wahl{right:0;left:0;bottom:0;width:auto;border-width:2px 0 0;padding:20px var(--pad) calc(18px + env(safe-area-inset-bottom))}
+  .wahl{right:0;left:0;bottom:0;width:auto;border-width:2px 0 0;padding:14px var(--pad) calc(12px + env(safe-area-inset-bottom));font-size:.98rem;line-height:1.35}
+  .wahl>div{margin-top:12px}
+  .wahl button{min-height:46px}
   .fuss span{width:100%;min-height:36px;display:flex;align-items:center}
   .fuss{padding:10px 0 16px}
   .ab{flex-direction:column;align-items:stretch;gap:12px}
@@ -392,15 +410,26 @@ h1.pt span{animation:weit 1.2s var(--aus) backwards}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.5s}
 ::view-transition-group(kopf){z-index:3}
 
-/* ---------- Zweite Fassung mit Farbe: Ultramarin an genau zwei Stellen, dazu feine Akzente ---------- */
-.blau{--blau:#1b39ff;--akzent:#566cff}
-.blau .blatt,.kino .blau .buehne .blatt{background:var(--blau);color:#fff}
-.blau .kontakt{background:var(--blau)}
-.blau .kontakt .knopf{color:#000}
-.blau .kontakt .fuss,.blau .kontakt .fuss a{color:#fff}
+em.bl{font-style:normal}
+
+/* ---------- Zweite Fassung: Schwarz und Weiß bleiben, Ultramarin nur in Schrift und Linien ---------- */
+.blau{--blau:#1b39ff;--hell:#6478ff;--akzent:#6478ff}
+.blau .bl{color:var(--blau)}
+.blau .kontakt .bl{color:var(--hell)}
+.blau .zahlen dd{color:var(--blau)}
+.blau .nav a{background-image:linear-gradient(var(--hell),var(--hell))}
+.blau .nav a[aria-current]{background-size:100% 3px}
+.ton-hell .blau .nav a{background-image:linear-gradient(var(--blau),var(--blau))}
+.blau .menue nav a[aria-current]{color:var(--hell)}
+.blau .hell .link,.blau .recht-t a{text-decoration-color:var(--blau)}
+.blau .film .link,.blau .dunkel .link{text-decoration-color:var(--hell)}
+.blau .filter button[aria-pressed=true]{color:var(--blau)}
 .blau .filter button span{background-image:linear-gradient(var(--blau),var(--blau))}
+.blau .prod-kopf p b{color:var(--blau)}
 .blau .g-liste li::before{height:4px;top:-3px}
-.blau .more-btn{transition:background-color .3s,font-stretch .5s var(--aus)}
-@media (hover:hover){.blau .more-btn:hover{background:var(--blau)}}
+@media (hover:hover){
+  .blau .sender a:hover,.blau .row.has:hover .c-f{color:var(--blau)}
+  .blau .weiter>a:hover .pt{color:var(--hell)}
+  .blau .more-btn:hover{background:var(--blau)}
+}
 .blau ::selection{background:var(--blau);color:#fff}
-.blau .rd-head{border-color:var(--blau)}
