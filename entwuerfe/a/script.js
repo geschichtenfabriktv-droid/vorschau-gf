@@ -69,7 +69,7 @@
   }
 
   var buehne=$('.buehne'),finale=$('.finale'),filme=[],fin=null,off=$$('[data-oeffnen]'),flaechen=$$('[data-ton]').filter(function(e){return !e.closest('.buehne')});
-  if(kino&&buehne)filme=$$('.film',buehne).map(function(e){return {e:e,b:$('.bild',e),t:$('.titel',e),s:$$('.titel span',e),x:$('.film-t',e),ton:e.getAttribute('data-ton'),last:-1}});
+  if(kino&&buehne)filme=$$('.film',buehne).map(function(e){return {e:e,b:$('.bild',e),v:$('video',e),t:$('.titel',e),s:$$('.titel span',e),x:$('.film-t',e),ton:e.getAttribute('data-ton'),last:-1}});
   if(kino&&finale)fin={p:$('.partner',finale),i:[].slice.call($('.partner',finale).children),s:$$('.k-titel span',finale),last:-1};
 
   // ---------- Maße: nur neu, wenn sich die Breite ändert (Adressleiste auf dem Handy ändert nur die Höhe) ----------
@@ -110,6 +110,27 @@
     f.e.style.opacity=(1-.55*soft(seg(naechster,.1,.8))).toFixed(3);
   }
 
+  // ---------- Filme: erst laden, wenn die Szene naht; nur die sichtbare Szene läuft ----------
+  var spar=navigator.connection&&navigator.connection.saveData,handy=matchMedia('(max-aspect-ratio: 1/1) and (max-width: 600px)');
+  function lade(v){
+    var q=v.getAttribute(handy.matches?'data-hoch':'data-quer'); if(v._q===q)return; v._q=q;
+    v.classList.remove('laeuft');v.muted=true;v.preload='auto';v.src=q;
+    v.ontimeupdate=function(){if(v.currentTime>0){v.ontimeupdate=null;v.classList.add('laeuft')}};
+  }
+  function filmLauf(tt){
+    if(spar)return;
+    filme.forEach(function(f,i){
+      var v=f.v; if(!v)return;
+      var an=tt[i]>.08&&!(tt[i+1]>=1)&&!d.hidden&&cur<m.b1,nah=an||(i&&tt[i-1]>.55&&tt[i]<1);
+      if(nah)lade(v);
+      if(an&&v.paused&&!v._p){v._p=1;var p=v.play(),fertig=function(){v._p=0};p&&p.then?p.then(fertig,fertig):fertig()}
+      else if(!an&&!v.paused)v.pause();
+    });
+  }
+  d.addEventListener('visibilitychange',function(){los()});
+  // Stromsparmodus auf dem iPhone verbietet den automatischen Start: beim ersten Antippen erneut versuchen
+  addEventListener('touchend',function(){los()},{passive:true});
+
   // ---------- Ablauf ----------
   var intro=1,introAb=0,cur=scrollY,raf=0,lastY=scrollY,ton='';
   // Ablauf der Bühne in Bildhöhen: 0,15 stehen, dann je 1,0 öffnen und 0,32 stehen
@@ -129,7 +150,8 @@
       filme.forEach(function(f,i){zeichne(f,tt[i],i+1<tt.length?tt[i+1]:0)});
       for(var i=filme.length-1;i>=0;i--)if(tt[i]>.97||i===0){t=filme[i].ton;break}
       if(y>m.b1-VH+4){t='hell';fl=true}
-    }
+      filmLauf(tt);
+    }else if(filme.length)filme.forEach(function(f){if(f.v&&!f.v.paused)f.v.pause()});
     if(fin&&cur>m.f0-VH){
       var q=clamp(((cur-m.f0)/VH-.2)/.86);
       if(fin.last!==q){fin.last=q;
@@ -181,6 +203,13 @@
     else if(!e.shiftKey&&a&&a.closest&&a.closest('.auftakt'))ziel=tabs[0];
     if(ziel){e.preventDefault();ziel.e.style.visibility='visible';$('.film-a',ziel.e).focus({preventScroll:true})}
   });
+
+  // ---------- Gewerke: Das Wort geht auf die volle Breite, sobald sein Bild steht ----------
+  var gw=$$('.gewerk');
+  if(gw.length&&kino&&'IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(en){en.forEach(function(x){if(x.isIntersecting){x.target.parentNode.classList.add('da');io.unobserve(x.target)}})},{rootMargin:'0px 0px -22% 0px'});
+    gw.forEach(function(g){io.observe($('.g-text',g))});
+  }else gw.forEach(function(g){g.classList.add('da')});
 
   // ---------- Menü ----------
   var me=$('.menue'),auf=$('.menue-auf');
