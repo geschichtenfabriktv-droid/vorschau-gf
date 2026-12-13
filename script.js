@@ -18,7 +18,7 @@
   [].forEach.call(d.querySelectorAll('[data-yt]'),function(b){
     b.addEventListener('click',function(){
       var f=d.createElement('iframe');
-      f.className='yt-frame'; f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen=true;
+      f.className='yt-frame'; f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen=true; f.referrerPolicy='strict-origin-when-cross-origin'; /* sonst YouTube-Fehler 153 */
       f.title=b.getAttribute('data-title')||'Video';
       f.src='https://www.youtube-nocookie.com/embed/'+b.getAttribute('data-yt')+'?autoplay=1&rel=0';
       var host=b.closest('[data-player]')||b.parentNode; host.appendChild(f); host.classList.add('playing');
